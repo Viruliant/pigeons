@@ -52,7 +52,7 @@ let
     else if builtins.pathExists ./package.nix then
       pkgs.callPackage ./package.nix { }
     else if unstable ? pigeons then
-      unstable.pigeons # confirmed working
+      unstable.pigeons
     else if pkgs ? pigeons then
       pkgs.pigeons
     else
@@ -89,24 +89,60 @@ in {
     telemetryEnabled = lib.mkOption {
       type = lib.types.bool;
       default = false;
-#       type = lib.types.nullOr lib.types.bool;
-#       default = null;
-      description = "Set telemetry_enabled in /etc/pigeons/config.toml when non-null.";
+      description = "Set telemetry_enabled in /etc/pigeons/config.toml.";
     };
 
+    # --- New SSH Key & Hardening Options ---
+    sshUser = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "some_user";
+      description = "Target user permitted to log in via SSH. If set, restricts AllowUsers to this user.";
+    };
+
+    authorizedKeys = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "ssh-ed25519 AAAABC... user@host" ];
+      description = "OpenSSH public keys authorized for sshUser.";
+    };
+
+    enforceKeyOnlyAuth = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Disable password and keyboard-interactive SSH authentication.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
-    # v0.2.1 roost requires a local sshd on cfg.sshPort.
-    services.openssh.enable = lib.mkDefault true;
+    services.openssh = {
+      enable = lib.mkDefault true;
+      settings = lib.mkMerge [
+        (lib.mkIf cfg.enforceKeyOnlyAuth {
+          PubkeyAuthentication = true;
+          PasswordAuthentication = false;
+          KbdInteractiveAuthentication = false;
+          ChallengeResponseAuthentication = false;
+        })
+        (lib.mkIf (cfg.sshUser != null) {
+          AllowUsers = [ cfg.sshUser ];
+        })
+      ];
+    };
+
+    # Declaratively write ~/.ssh/authorized_keys with strict permissions managed by NixOS
+    users.users = lib.mkIf (cfg.sshUser != null && cfg.authorizedKeys != [ ]) {
+      ${cfg.sshUser}.openssh.authorizedKeys.keys = cfg.authorizedKeys;
+    };
+
     environment.systemPackages = [ cfg.package ];
 
-#     environment.etc."pigeons/config.toml" = lib.mkIf (cfg.telemetryEnabled != null) {
     environment.etc."pigeons/config.toml" = {
       text = ''
         telemetry_enabled = ${lib.boolToString cfg.telemetryEnabled}
       '';
     };
+
     systemd.services.pigeons = {
       description = "Pigeons SSH tunnel roost service";
       after = [ "network-online.target" "sshd.service" ];
@@ -122,10 +158,7 @@ in {
         ] ++ lib.optional cfg.ephemeral "--ephemeral");
         Restart = "on-failure";
         RestartSec = "5s";
-        # v0.2.1 reads $XDG_CONFIG_HOME/pigeons/config.toml; /etc points it at /etc/pigeons/config.toml.
         Environment = [ "RUST_LOG=info" "XDG_CONFIG_HOME=/etc" ];
-        # Newer pigeons reads /etc/pigeons/config.toml directly:
-        # Environment = [ "RUST_LOG=info" ];
       };
     };
   };
