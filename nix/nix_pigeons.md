@@ -9,7 +9,7 @@ your `pigeons.nix` module (or alongside it in `configuration.nix`).
 Steps 1-4 happen on Alice's machine (`target_machine`). Only one
 message is ever sent to Bob: the finished tarball in step 5.
 
-*(The timestamps in the file names below are examples — yours will
+*(The timestamps in the file names below are examples - yours will
 match the UTC time you ran the script, e.g. `2026.11.30T14.03.22Z`.)*
 
 1. **Generate the key pair on Alice's machine (`target_machine`)**
@@ -25,7 +25,7 @@ of the script into a tarball named
 after packing).
 
 Grab the single-line `ssh-ed25519 ...` text out of the generated 
-`.pub` file inside the tarball — you will insert it into
+`.pub` file inside the tarball - you will insert it into
 `configuration.nix` in the next step:
 
 ```bash
@@ -68,6 +68,19 @@ on Alice's target NixOS machine (`target_machine`):
 }
 ```
 
+The `./flake_pigeons/pigeons.nix` module referenced by `imports`
+above can be fetched with:
+
+```bash
+cd /path/to/configuration.nix
+mkdir -p flake_pigeons
+curl -LO https://raw.githubusercontent.com/Viruliant/pigeons/main/nix/example_module.nix && mv example_module.nix ./flake_pigeons/pigeons.nix
+```
+
+*(Point `cd` at the directory that holds your `configuration.nix`;
+the `mkdir -p` is only needed if the `flake_pigeons` folder doesn't
+exist yet.)*
+
 3. **Confirm Pigeons is running and grab your Roost ID** on Alice's `target_machine`:
 
 run `sudo nixos-rebuild switch` or whatever build command you are using
@@ -81,7 +94,7 @@ pigeons service status
 `cat /etc/pigeons/endpoint_id`.)*
 
 4. **Generate `pigeoncode.txt` and add it to the tarball** on Alice's
-`target_machine` — `mvkeys.sh` reads this file to learn the Roost ID
+`target_machine` - `mvkeys.sh` reads this file to learn the Roost ID
 and host name:
 
 ```bash
@@ -93,11 +106,11 @@ tar cf - 2026.11.30T14.03.22Z_Ed25519_Keypair_bob | nice -19 xz -vf9eC sha256 -T
 chmod 600 2026.11.30T14.03.22Z_Ed25519_Keypair_bob.txz
 ```
 
-`chmod 600` locks the tarball to Alice alone — only she can read or
+`chmod 600` locks the tarball to Alice alone - only she can read or
 write it; no other user or program running under another account can
 open it.
 
-5. **Send the finished tarball to Bob's machine (`remote_machine`)** —
+5. **Send the finished tarball to Bob's machine (`remote_machine`)** -
 this is the only transfer you make:
 
 ```bash
@@ -130,7 +143,7 @@ Pigeons:
 ssh alice@target_machine-abc12345
 ```
 
-`~/.ssh/config` is already written by `mvkeys.sh` — it pins the key
+`~/.ssh/config` is already written by `mvkeys.sh` - it pins the key
 and routes SSH through Pigeons:
 
 ```ssh-config
@@ -149,7 +162,10 @@ under the `Host` block it wrote.)*
 
 ---------------------
 
-Your `/etc/ssh/sshd_config` is completely locked down and active—no reboot is needed. Every directive from the hardening guide applied cleanly:
+Your SSH configuration is completely locked down and active as soon
+as the rebuild finishes - nothing to edit by hand and no reboot
+needed. Every directive from the hardening guide is applied
+declaratively by the module:
 
 * **`AllowUsers alice`**: Only `alice` can authenticate over SSH.
 * **`PubkeyAuthentication yes`**: Public key login is enabled.
