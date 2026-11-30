@@ -19,7 +19,7 @@ ssh-keygen -i -m PKCS8 -f your_public_key.pem
 Copy the `ssh-ed25519 AAAABBBBCCCC` code from the public_key.pub file
 to alice's machine: "target_machine" and bob's machine: "remote_machine"
 
-2. **Configure your `configuration.nix**` and  **Rebuild the NixOS configuration:**
+2. **Configure your `configuration.nix`** and **Rebuild the NixOS configuration:**
 
 On NixOS, you do not manually edit `/etc/ssh/sshd_config` or
 `chmod ~/.ssh` on the server - you declare those settings in
@@ -73,7 +73,7 @@ pigeons add --id <ROOST_ID> --name target_machine
 ssh -i /path/to/private_key.pem alice@target_machine
 ```
 
-4. **Verify before closing your current session:**
+5. **Verify before closing your current session:**
 Open a second terminal and test logging in through Pigeons using 
 your private key:
 
@@ -82,7 +82,7 @@ ssh -i /path/to/private_key.pem alice@target_machine
 
 ```
 
-5. **Save the private key path in `~/.ssh/config` on Bob's `remote_machine`**
+6. **Save the private key path in `~/.ssh/config` on Bob's `remote_machine`**
 so you don't have to pass `-i private_key.pem` every time:
 
 ```ssh-config
@@ -106,6 +106,6 @@ Your `/etc/ssh/sshd_config` is completely locked down and active—no reboot is 
 * **`AllowUsers alice`**: Only `alice` can authenticate over SSH.
 * **`PubkeyAuthentication yes`**: Public key login is enabled.
 * **`PasswordAuthentication no`**, **`KbdInteractiveAuthentication no`**, **`ChallengeResponseAuthentication no`**: All password-based and interactive challenge logins are disabled.
-* **`ListenAddress 127.0.0.1:22` & `::1:22**`: `sshd` is bound exclusively to localhost so only Pigeons can reach it.
+* **`ListenAddress 127.0.0.1:22`** & **`::1:22`**: `sshd` is bound exclusively to localhost so only Pigeons can reach it.
 * **`AuthorizedKeysFile ... /etc/ssh/authorized_keys.d/%u`**: NixOS wrote your authorized key into `/etc/ssh/authorized_keys.d/alice`.
 
